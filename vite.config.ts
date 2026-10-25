@@ -43,4 +43,8 @@ function musicCatalogPlugin(): Plugin {
   };
 }
 
-export default { plugins: [musicCatalogPlugin()] };
+//Gotta base github pages
+export default {
+  base: '/ishibako-sekiei/',
+  plugins: [musicCatalogPlugin()],
+};
