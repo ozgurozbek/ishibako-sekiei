@@ -14,13 +14,18 @@ export type AssetManifest = { version: number; models: Record<string, ModelAsset
 
 const emptyManifest: AssetManifest = { version: 1, models: {} };
 
+/** Resolve a public-folder path against Vite's configured deployment base. */
+function publicAsset(path: string): string {
+  return `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '')}`;
+}
+
 /** Optional, manifest-driven GLB/GLTF replacement models. Procedural meshes remain the fallback. */
 export class ModelAssetPipeline {
   private readonly loader = new GLTFLoader();
   private manifest: AssetManifest = emptyManifest;
   private readonly loaded = new Map<string, THREE.Object3D>();
 
-  async load(manifestUrl = '/assets/manifest.json'): Promise<void> {
+  async load(manifestUrl = publicAsset('assets/manifest.json')): Promise<void> {
     try {
       const response = await fetch(manifestUrl, { cache: 'no-cache' });
       if (!response.ok) return;
@@ -35,7 +40,7 @@ export class ModelAssetPipeline {
       }
       await Promise.all(Object.entries(this.manifest.models).map(async ([key, entry]) => {
         try {
-          const gltf = await this.loader.loadAsync(entry.src);
+          const gltf = await this.loader.loadAsync(publicAsset(entry.src));
           this.loaded.set(key, gltf.scene);
         } catch (error) {
           console.warn(`[Ishibako assets] Could not load ${key} from ${entry.src}; using procedural fallback.`, error);
@@ -90,7 +95,7 @@ export class ModelAssetPipeline {
 export const modelAssets = new ModelAssetPipeline();
 
 /** Optional 2D UI slots; omitted paths leave the current CSS/UI intact. */
-export async function apply2DAssetManifest(manifestUrl = '/assets/2d/manifest.json'): Promise<void> {
+export async function apply2DAssetManifest(manifestUrl = publicAsset('assets/2d/manifest.json')): Promise<void> {
   try {
     const response = await fetch(manifestUrl, { cache: 'no-cache' });
     if (!response.ok) return;
@@ -101,20 +106,20 @@ export async function apply2DAssetManifest(manifestUrl = '/assets/2d/manifest.js
     if (validPath(manifest.favicon)) {
       let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
       if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.append(link); }
-      link.href = manifest.favicon;
+      link.href = publicAsset(manifest.favicon);
     }
     if (validPath(manifest.brandMark)) {
       const image = document.querySelector<HTMLImageElement>('#brandMarkImage');
-      if (image) image.src = manifest.brandMark;
+      if (image) image.src = publicAsset(manifest.brandMark);
     }
-    if (validPath(manifest.menuLogo)) { const image = document.querySelector<HTMLImageElement>('#menuLogoImage'); if (image) image.src = manifest.menuLogo; }
+    if (validPath(manifest.menuLogo)) { const image = document.querySelector<HTMLImageElement>('#menuLogoImage'); if (image) image.src = publicAsset(manifest.menuLogo); }
     const iconSlots: [keyof typeof manifest, string][] = [['glovesIcon','#glovesIcon'],['beltIcon','#beltIcon'],['shardIcon','#shardIcon']];
-    for (const [field, selector] of iconSlots) { const path = manifest[field]; if (validPath(path)) { const image = document.querySelector<HTMLImageElement>(selector); if (image) { image.src = path; image.classList.remove('hidden'); } } }
-    if (validPath(manifest.stageBackground)) document.documentElement.style.setProperty('--asset-stage-background', `url("${manifest.stageBackground}")`);
-    if (validPath(manifest.panelTexture)) document.documentElement.style.setProperty('--asset-panel-texture', `url("${manifest.panelTexture}")`);
-    if (validPath(manifest.menuBackground)) document.documentElement.style.setProperty('--asset-menu-background', `url("${manifest.menuBackground}")`);
-    if (validPath(manifest.levelCardBackground)) document.documentElement.style.setProperty('--asset-level-card-background', `url("${manifest.levelCardBackground}")`);
-    if (validPath(manifest.buttonTexture)) document.documentElement.style.setProperty('--asset-button-texture', `url("${manifest.buttonTexture}")`);
+    for (const [field, selector] of iconSlots) { const path = manifest[field]; if (validPath(path)) { const image = document.querySelector<HTMLImageElement>(selector); if (image) { image.src = publicAsset(path); image.classList.remove('hidden'); } } }
+    if (validPath(manifest.stageBackground)) document.documentElement.style.setProperty('--asset-stage-background', `url("${publicAsset(manifest.stageBackground)}")`);
+    if (validPath(manifest.panelTexture)) document.documentElement.style.setProperty('--asset-panel-texture', `url("${publicAsset(manifest.panelTexture)}")`);
+    if (validPath(manifest.menuBackground)) document.documentElement.style.setProperty('--asset-menu-background', `url("${publicAsset(manifest.menuBackground)}")`);
+    if (validPath(manifest.levelCardBackground)) document.documentElement.style.setProperty('--asset-level-card-background', `url("${publicAsset(manifest.levelCardBackground)}")`);
+    if (validPath(manifest.buttonTexture)) document.documentElement.style.setProperty('--asset-button-texture', `url("${publicAsset(manifest.buttonTexture)}")`);
   } catch {
     // Optional art never prevents the game from starting.
   }

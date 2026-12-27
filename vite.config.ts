@@ -1,7 +1,7 @@
 import { readdir, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Plugin } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 
 const musicRoot = fileURLToPath(new URL('./public/music/', import.meta.url));
 const audioExtensions = new Set(['.mp3', '.ogg', '.wav', '.m4a', '.aac', '.opus', '.webm']);
@@ -44,7 +44,8 @@ function musicCatalogPlugin(): Plugin {
 }
 
 //Gotta base github pages
-export default {
-  base: '/ishibako-sekiei/',
+export default defineConfig(({ mode }) => ({
+  // Local development uses /; production builds and previews use the GitHub Pages path.
+  base: mode === 'production' ? '/ishibako-sekiei/' : '/',
   plugins: [musicCatalogPlugin()],
-};
+}));
